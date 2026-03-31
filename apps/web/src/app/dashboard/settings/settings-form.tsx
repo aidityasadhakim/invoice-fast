@@ -67,24 +67,15 @@ export default function SettingsForm() {
       locale: (profile?.locale as "id-ID" | "en-US") ?? "id-ID",
     },
     onSubmit: async ({ value }) => {
-      const input: {
-        businessName: string;
-        address?: string;
-        email?: string;
-        phone?: string;
-        logoUrl?: string;
-        currency: "IDR" | "USD" | "SGD" | "MYR";
-        locale: "id-ID" | "en-US";
-      } = {
+      await upsertMutation.mutateAsync({
         businessName: value.businessName,
+        address: value.address || null,
+        email: value.email || null,
+        phone: value.phone || null,
+        logoUrl: value.logoUrl || null,
         currency: value.currency,
         locale: value.locale,
-      };
-      if (value.address) input.address = value.address;
-      if (value.email) input.email = value.email;
-      if (value.phone) input.phone = value.phone;
-      if (value.logoUrl) input.logoUrl = value.logoUrl;
-      await upsertMutation.mutateAsync(input);
+      });
     },
     validators: {
       onSubmit: settingsSchema,

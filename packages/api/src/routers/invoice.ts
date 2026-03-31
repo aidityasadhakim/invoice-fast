@@ -1,5 +1,6 @@
 import { db } from "@code-fast-example/db";
 import { invoiceItems, invoices } from "@code-fast-example/db/schema/invoice";
+import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import z from "zod";
 
@@ -13,6 +14,45 @@ const lineItemSchema = z.object({
   sortOrder: z.number().int().default(0).describe("Display order"),
 });
 
+const percentString = z
+  .string()
+  .default("0")
+  .refine(
+    (v) => {
+      const n = Number.parseFloat(v);
+      return !Number.isNaN(n) && n >= 0 && n <= 100;
+    },
+    { message: "Must be a number between 0 and 100" },
+  );
+
+function calculateTotals(
+  items: { subtotal: string }[],
+  discountPercent: string,
+  taxPercent: string,
+) {
+  const subtotal = items.reduce((sum, item) => sum + Number.parseFloat(item.subtotal), 0);
+  const discountAmount = subtotal * (Number.parseFloat(discountPercent) / 100);
+  const taxAmount = (subtotal - discountAmount) * (Number.parseFloat(taxPercent) / 100);
+  const total = subtotal - discountAmount + taxAmount;
+  return {
+    subtotal: subtotal.toFixed(2),
+    discountAmount: discountAmount.toFixed(2),
+    taxAmount: taxAmount.toFixed(2),
+    total: total.toFixed(2),
+  };
+}
+
+function buildItemValues(invoiceId: string, items: z.infer<typeof lineItemSchema>[]) {
+  return items.map((item, index) => ({
+    invoiceId,
+    description: item.description,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    subtotal: item.subtotal,
+    sortOrder: item.sortOrder ?? index,
+  }));
+}
+
 export const invoiceRouter = router({
   dashboardStats: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
@@ -21,7 +61,7 @@ export const invoiceRouter = router({
       .select({
         totalInvoices: sql<number>`count(*)::int`,
         totalPaid: sql<string>`coalesce(sum(case when ${invoices.status} = 'paid' then ${invoices.total}::numeric else 0 end), 0)::text`,
-        totalOutstanding: sql<string>`coalesce(sum(case when ${invoices.status} != 'paid' then ${invoices.total}::numeric else 0 end), 0)::text`,
+        totalOutstanding: sql<string>`coalesce(sum(case when ${invoices.status} = 'sent' then ${invoices.total}::numeric else 0 end), 0)::text`,
       })
       .from(invoices)
       .where(and(eq(invoices.userId, userId), isNull(invoices.deletedAt)));
@@ -45,7 +85,8 @@ export const invoiceRouter = router({
       }
 
       if (input.search) {
-        const term = `%${input.search}%`;
+        const escaped = input.search.replace(/[%_\\]/g, "\\$&");
+        const term = `%${escaped}%`;
         conditions.push(
           or(ilike(invoices.clientName, term), ilike(invoices.invoiceNumber, term)) ?? sql`true`,
         );
@@ -93,65 +134,49 @@ export const invoiceRouter = router({
         clientAddress: z.string().optional().describe("Client address"),
         invoiceDate: z.string().describe("Invoice date (YYYY-MM-DD)"),
         dueDate: z.string().describe("Due date (YYYY-MM-DD)"),
-        discountPercent: z.string().default("0").describe("Discount percentage"),
-        taxPercent: z.string().default("0").describe("Tax percentage"),
+        discountPercent: percentString.describe("Discount percentage"),
+        taxPercent: percentString.describe("Tax percentage"),
         notes: z.string().optional().describe("Notes for the client"),
         items: z.array(lineItemSchema).min(1).describe("Line items"),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
+      const totals = calculateTotals(input.items, input.discountPercent, input.taxPercent);
 
-      // Get next invoice sequence for this user
-      const [seqResult] = await db
-        .select({
-          maxSeq: sql<number>`coalesce(max(${invoices.invoiceSequence}), 0)`,
-        })
-        .from(invoices)
-        .where(eq(invoices.userId, userId));
+      return await db.transaction(async (tx) => {
+        const [seqResult] = await tx
+          .select({
+            maxSeq: sql<number>`coalesce(max(${invoices.invoiceSequence}), 0)`,
+          })
+          .from(invoices)
+          .where(eq(invoices.userId, userId));
 
-      const nextSeq = (seqResult?.maxSeq ?? 0) + 1;
-      const invoiceNumber = `INV-${String(nextSeq).padStart(3, "0")}`;
+        const nextSeq = (seqResult?.maxSeq ?? 0) + 1;
+        const invoiceNumber = `INV-${String(nextSeq).padStart(3, "0")}`;
 
-      // Calculate totals
-      const subtotal = input.items.reduce((sum, item) => sum + Number.parseFloat(item.subtotal), 0);
-      const discountAmount = subtotal * (Number.parseFloat(input.discountPercent) / 100);
-      const taxAmount = (subtotal - discountAmount) * (Number.parseFloat(input.taxPercent) / 100);
-      const total = subtotal - discountAmount + taxAmount;
+        const [invoice] = await tx
+          .insert(invoices)
+          .values({
+            userId,
+            invoiceNumber,
+            invoiceSequence: nextSeq,
+            clientName: input.clientName,
+            clientEmail: input.clientEmail,
+            clientAddress: input.clientAddress,
+            invoiceDate: input.invoiceDate,
+            dueDate: input.dueDate,
+            discountPercent: input.discountPercent,
+            taxPercent: input.taxPercent,
+            ...totals,
+            notes: input.notes,
+          })
+          .returning();
 
-      const [invoice] = await db
-        .insert(invoices)
-        .values({
-          userId,
-          invoiceNumber,
-          invoiceSequence: nextSeq,
-          clientName: input.clientName,
-          clientEmail: input.clientEmail,
-          clientAddress: input.clientAddress,
-          invoiceDate: input.invoiceDate,
-          dueDate: input.dueDate,
-          discountPercent: input.discountPercent,
-          taxPercent: input.taxPercent,
-          subtotal: subtotal.toFixed(2),
-          discountAmount: discountAmount.toFixed(2),
-          taxAmount: taxAmount.toFixed(2),
-          total: total.toFixed(2),
-          notes: input.notes,
-        })
-        .returning();
+        await tx.insert(invoiceItems).values(buildItemValues(invoice.id, input.items));
 
-      await db.insert(invoiceItems).values(
-        input.items.map((item, index) => ({
-          invoiceId: invoice.id,
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          subtotal: item.subtotal,
-          sortOrder: item.sortOrder ?? index,
-        })),
-      );
-
-      return invoice;
+        return invoice;
+      });
     }),
 
   update: protectedProcedure
@@ -163,58 +188,41 @@ export const invoiceRouter = router({
         clientAddress: z.string().optional().describe("Client address"),
         invoiceDate: z.string().describe("Invoice date (YYYY-MM-DD)"),
         dueDate: z.string().describe("Due date (YYYY-MM-DD)"),
-        discountPercent: z.string().default("0").describe("Discount percentage"),
-        taxPercent: z.string().default("0").describe("Tax percentage"),
+        discountPercent: percentString.describe("Discount percentage"),
+        taxPercent: percentString.describe("Tax percentage"),
         notes: z.string().optional().describe("Notes for the client"),
         items: z.array(lineItemSchema).min(1).describe("Line items"),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const { id, items, ...invoiceData } = input;
+      const totals = calculateTotals(items, invoiceData.discountPercent, invoiceData.taxPercent);
 
-      // Calculate totals
-      const subtotal = items.reduce((sum, item) => sum + Number.parseFloat(item.subtotal), 0);
-      const discountAmount = subtotal * (Number.parseFloat(invoiceData.discountPercent) / 100);
-      const taxAmount =
-        (subtotal - discountAmount) * (Number.parseFloat(invoiceData.taxPercent) / 100);
-      const total = subtotal - discountAmount + taxAmount;
+      return await db.transaction(async (tx) => {
+        const [invoice] = await tx
+          .update(invoices)
+          .set({
+            ...invoiceData,
+            ...totals,
+          })
+          .where(
+            and(
+              eq(invoices.id, id),
+              eq(invoices.userId, ctx.session.user.id),
+              isNull(invoices.deletedAt),
+            ),
+          )
+          .returning();
 
-      const [invoice] = await db
-        .update(invoices)
-        .set({
-          ...invoiceData,
-          subtotal: subtotal.toFixed(2),
-          discountAmount: discountAmount.toFixed(2),
-          taxAmount: taxAmount.toFixed(2),
-          total: total.toFixed(2),
-        })
-        .where(
-          and(
-            eq(invoices.id, id),
-            eq(invoices.userId, ctx.session.user.id),
-            isNull(invoices.deletedAt),
-          ),
-        )
-        .returning();
+        if (!invoice) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Invoice not found" });
+        }
 
-      if (!invoice) {
-        return null;
-      }
+        await tx.delete(invoiceItems).where(eq(invoiceItems.invoiceId, id));
+        await tx.insert(invoiceItems).values(buildItemValues(id, items));
 
-      // Replace all items
-      await db.delete(invoiceItems).where(eq(invoiceItems.invoiceId, id));
-      await db.insert(invoiceItems).values(
-        items.map((item, index) => ({
-          invoiceId: id,
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          subtotal: item.subtotal,
-          sortOrder: item.sortOrder ?? index,
-        })),
-      );
-
-      return invoice;
+        return invoice;
+      });
     }),
 
   delete: protectedProcedure

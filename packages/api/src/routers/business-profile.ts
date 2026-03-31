@@ -18,36 +18,40 @@ export const businessProfileRouter = router({
     .input(
       z.object({
         businessName: z.string().min(1).describe("The business name"),
-        address: z.string().optional().describe("Business address"),
-        email: z.string().email().optional().describe("Business email"),
-        phone: z.string().optional().describe("Business phone number"),
-        logoUrl: z.string().url().optional().describe("Business logo URL"),
+        address: z.string().nullish().describe("Business address"),
+        email: z.string().email().nullish().describe("Business email"),
+        phone: z.string().nullish().describe("Business phone number"),
+        logoUrl: z.string().url().nullish().describe("Business logo URL"),
         currency: z.enum(["IDR", "USD", "SGD", "MYR"]).default("IDR").describe("Currency code"),
         locale: z.enum(["id-ID", "en-US"]).default("id-ID").describe("Locale"),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const [existing] = await db
-        .select()
-        .from(businessProfiles)
-        .where(eq(businessProfiles.userId, ctx.session.user.id));
-
-      if (existing) {
-        const [updated] = await db
-          .update(businessProfiles)
-          .set(input)
-          .where(eq(businessProfiles.userId, ctx.session.user.id))
-          .returning();
-        return updated;
-      }
-
-      const [created] = await db
+      const [result] = await db
         .insert(businessProfiles)
         .values({
           userId: ctx.session.user.id,
-          ...input,
+          businessName: input.businessName,
+          address: input.address ?? null,
+          email: input.email ?? null,
+          phone: input.phone ?? null,
+          logoUrl: input.logoUrl ?? null,
+          currency: input.currency,
+          locale: input.locale,
+        })
+        .onConflictDoUpdate({
+          target: businessProfiles.userId,
+          set: {
+            businessName: input.businessName,
+            address: input.address ?? null,
+            email: input.email ?? null,
+            phone: input.phone ?? null,
+            logoUrl: input.logoUrl ?? null,
+            currency: input.currency,
+            locale: input.locale,
+          },
         })
         .returning();
-      return created;
+      return result;
     }),
 });
