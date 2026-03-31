@@ -23,6 +23,7 @@ import {
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { queryClient, trpc } from "@/utils/trpc";
@@ -49,6 +50,7 @@ function statusVariant(status: string) {
 
 export default function InvoiceDetail({ id }: { id: string }) {
   const router = useRouter();
+  const [downloading, setDownloading] = useState(false);
   const { data: invoice } = useSuspenseQuery(trpc.invoice.getById.queryOptions({ id }));
 
   const updateStatusMutation = useMutation(
@@ -83,6 +85,31 @@ export default function InvoiceDetail({ id }: { id: string }) {
     notFound();
   }
 
+  async function handleDownloadPdf() {
+    setDownloading(true);
+    try {
+      const response = await fetch(`/api/invoice/${id}/pdf`, {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to generate PDF");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${invoice.invoiceNumber}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Failed to download PDF");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <div className="container mx-auto max-w-3xl px-4 py-8">
       {/* Header */}
@@ -98,6 +125,9 @@ export default function InvoiceDetail({ id }: { id: string }) {
 
       {/* Action Buttons */}
       <div className="mb-8 flex flex-wrap gap-2">
+        <Button variant="outline" disabled={downloading} onClick={handleDownloadPdf}>
+          {downloading ? "Downloading..." : "Download PDF"}
+        </Button>
         <Link href={`/dashboard/invoices/${id}/edit` as "/dashboard/invoices/[id]/edit"}>
           <Button variant="outline">Edit</Button>
         </Link>
