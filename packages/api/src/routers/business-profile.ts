@@ -21,7 +21,14 @@ export const businessProfileRouter = router({
         address: z.string().nullish().describe("Business address"),
         email: z.string().email().nullish().describe("Business email"),
         phone: z.string().nullish().describe("Business phone number"),
-        logoUrl: z.string().url().nullish().describe("Business logo URL"),
+        logoUrl: z
+          .string()
+          .url()
+          .refine((url) => url.startsWith("https://"), {
+            message: "Logo URL must use HTTPS",
+          })
+          .nullish()
+          .describe("Business logo URL"),
         currency: z.enum(["IDR", "USD", "SGD", "MYR"]).default("IDR").describe("Currency code"),
         locale: z.enum(["id-ID", "en-US"]).default("id-ID").describe("Locale"),
       }),

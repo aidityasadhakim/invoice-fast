@@ -22,27 +22,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { formatCurrency } from "@/lib/format";
+import { statusVariant } from "@/lib/invoice-status";
 import { trpc } from "@/utils/trpc";
-
-function formatCurrency(value: string) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Number.parseFloat(value));
-}
-
-function statusVariant(status: string) {
-  switch (status) {
-    case "paid":
-      return "default" as const;
-    case "sent":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },

@@ -9,6 +9,8 @@ import { useForm } from "@tanstack/react-form";
 import { Trash2Icon } from "lucide-react";
 import z from "zod";
 
+import { formatCurrency } from "@/lib/format";
+
 const lineItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
   quantity: z.string().min(1, "Required"),
@@ -37,15 +39,6 @@ function calcLineSubtotal(qty: string, price: string): string {
   const q = Number.parseFloat(qty) || 0;
   const p = Number.parseFloat(price) || 0;
   return (q * p).toFixed(2);
-}
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
 }
 
 interface LineItem {
@@ -108,19 +101,20 @@ export default function InvoiceForm({ mode, initialData, onSubmit }: InvoiceForm
     },
     onSubmit: async ({ value }) => {
       const items = value.items.map((item, i) => ({
-        ...item,
-        subtotal: calcLineSubtotal(item.quantity, item.unitPrice),
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
         sortOrder: i,
       }));
       await onSubmit({
         clientName: value.clientName,
-        clientEmail: value.clientEmail || undefined,
-        clientAddress: value.clientAddress || undefined,
+        clientEmail: value.clientEmail || null,
+        clientAddress: value.clientAddress || null,
         invoiceDate: value.invoiceDate,
         dueDate: value.dueDate,
         discountPercent: value.discountPercent,
         taxPercent: value.taxPercent,
-        notes: value.notes || undefined,
+        notes: value.notes || null,
         items,
       });
     },

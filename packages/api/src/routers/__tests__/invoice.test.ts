@@ -69,7 +69,6 @@ describe("invoice", () => {
         description: "Web Development",
         quantity: "10",
         unitPrice: "500000",
-        subtotal: "5000000",
         sortOrder: 0,
       },
     ],
@@ -97,7 +96,6 @@ describe("invoice", () => {
           description: "Consulting",
           quantity: "1",
           unitPrice: "1000000",
-          subtotal: "1000000",
           sortOrder: 0,
         },
       ],
@@ -196,14 +194,12 @@ describe("invoice", () => {
           description: "Design",
           quantity: "2",
           unitPrice: "1000000",
-          subtotal: "2000000",
           sortOrder: 0,
         },
         {
           description: "Dev",
           quantity: "3",
           unitPrice: "500000",
-          subtotal: "1500000",
           sortOrder: 1,
         },
       ],
@@ -228,7 +224,7 @@ describe("invoice", () => {
         clientName: `${TEST_PREFIX}Ghost`,
         invoiceDate: "2026-01-01",
         dueDate: "2026-01-15",
-        items: [{ description: "x", quantity: "1", unitPrice: "1", subtotal: "1", sortOrder: 0 }],
+        items: [{ description: "x", quantity: "1", unitPrice: "1", sortOrder: 0 }],
       }),
     ).rejects.toThrow("NOT_FOUND");
   });
@@ -276,5 +272,43 @@ describe("invoice", () => {
     const paidTotal = Number.parseFloat(stats.totalPaid);
     expect(outstanding).toBeGreaterThanOrEqual(5000000);
     expect(paidTotal).toBeGreaterThanOrEqual(5000000);
+  });
+
+  it("update rejects other user's invoice", async () => {
+    const caller = createCaller({ auth: null, session: mockSession });
+    const created = await caller.invoice.create(sampleInput);
+
+    const otherCaller = createCaller({ auth: null, session: otherUserSession });
+    await expect(
+      otherCaller.invoice.update({
+        id: created.id,
+        clientName: `${TEST_PREFIX}Hacked`,
+        invoiceDate: "2026-01-01",
+        dueDate: "2026-01-15",
+        items: [{ description: "x", quantity: "1", unitPrice: "1", sortOrder: 0 }],
+      }),
+    ).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("updateStatus rejects other user's invoice", async () => {
+    const caller = createCaller({ auth: null, session: mockSession });
+    const created = await caller.invoice.create(sampleInput);
+
+    const otherCaller = createCaller({ auth: null, session: otherUserSession });
+    await expect(
+      otherCaller.invoice.updateStatus({ id: created.id, status: "sent" }),
+    ).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("delete rejects other user's invoice", async () => {
+    const caller = createCaller({ auth: null, session: mockSession });
+    const created = await caller.invoice.create(sampleInput);
+
+    const otherCaller = createCaller({ auth: null, session: otherUserSession });
+    await expect(otherCaller.invoice.delete({ id: created.id })).rejects.toThrow("NOT_FOUND");
+
+    // Verify invoice still exists for the owner
+    const fetched = await caller.invoice.getById({ id: created.id });
+    expect(fetched).not.toBeNull();
   });
 });

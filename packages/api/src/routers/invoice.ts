@@ -6,11 +6,18 @@ import z from "zod";
 
 import { protectedProcedure, router } from "../index";
 
+const numericString = z.string().refine(
+  (v) => {
+    const n = Number.parseFloat(v);
+    return !Number.isNaN(n) && n >= 0;
+  },
+  { message: "Must be a non-negative number" },
+);
+
 const lineItemSchema = z.object({
   description: z.string().min(1).describe("Item description"),
-  quantity: z.string().describe("Quantity as decimal string"),
-  unitPrice: z.string().describe("Unit price as decimal string"),
-  subtotal: z.string().describe("Line subtotal as decimal string"),
+  quantity: numericString.describe("Quantity as decimal string"),
+  unitPrice: numericString.describe("Unit price as decimal string"),
   sortOrder: z.number().int().default(0).describe("Display order"),
 });
 
@@ -25,12 +32,16 @@ const percentString = z
     { message: "Must be a number between 0 and 100" },
   );
 
+function computeLineSubtotal(item: { quantity: string; unitPrice: string }): number {
+  return Number.parseFloat(item.quantity) * Number.parseFloat(item.unitPrice);
+}
+
 function calculateTotals(
-  items: { subtotal: string }[],
+  items: { quantity: string; unitPrice: string }[],
   discountPercent: string,
   taxPercent: string,
 ) {
-  const subtotal = items.reduce((sum, item) => sum + Number.parseFloat(item.subtotal), 0);
+  const subtotal = items.reduce((sum, item) => sum + computeLineSubtotal(item), 0);
   const discountAmount = subtotal * (Number.parseFloat(discountPercent) / 100);
   const taxAmount = (subtotal - discountAmount) * (Number.parseFloat(taxPercent) / 100);
   const total = subtotal - discountAmount + taxAmount;
@@ -48,7 +59,7 @@ function buildItemValues(invoiceId: string, items: z.infer<typeof lineItemSchema
     description: item.description,
     quantity: item.quantity,
     unitPrice: item.unitPrice,
-    subtotal: item.subtotal,
+    subtotal: computeLineSubtotal(item).toFixed(2),
     sortOrder: item.sortOrder ?? index,
   }));
 }
@@ -130,13 +141,13 @@ export const invoiceRouter = router({
     .input(
       z.object({
         clientName: z.string().min(1).describe("Client name"),
-        clientEmail: z.string().email().optional().describe("Client email"),
-        clientAddress: z.string().optional().describe("Client address"),
+        clientEmail: z.string().email().nullish().describe("Client email"),
+        clientAddress: z.string().nullish().describe("Client address"),
         invoiceDate: z.string().describe("Invoice date (YYYY-MM-DD)"),
         dueDate: z.string().describe("Due date (YYYY-MM-DD)"),
         discountPercent: percentString.describe("Discount percentage"),
         taxPercent: percentString.describe("Tax percentage"),
-        notes: z.string().optional().describe("Notes for the client"),
+        notes: z.string().nullish().describe("Notes for the client"),
         items: z.array(lineItemSchema).min(1).describe("Line items"),
       }),
     )
@@ -162,14 +173,14 @@ export const invoiceRouter = router({
             invoiceNumber,
             invoiceSequence: nextSeq,
             clientName: input.clientName,
-            clientEmail: input.clientEmail,
-            clientAddress: input.clientAddress,
+            clientEmail: input.clientEmail ?? null,
+            clientAddress: input.clientAddress ?? null,
             invoiceDate: input.invoiceDate,
             dueDate: input.dueDate,
             discountPercent: input.discountPercent,
             taxPercent: input.taxPercent,
             ...totals,
-            notes: input.notes,
+            notes: input.notes ?? null,
           })
           .returning();
 
@@ -184,13 +195,13 @@ export const invoiceRouter = router({
       z.object({
         id: z.string().uuid().describe("Invoice ID"),
         clientName: z.string().min(1).describe("Client name"),
-        clientEmail: z.string().email().optional().describe("Client email"),
-        clientAddress: z.string().optional().describe("Client address"),
+        clientEmail: z.string().email().nullish().describe("Client email"),
+        clientAddress: z.string().nullish().describe("Client address"),
         invoiceDate: z.string().describe("Invoice date (YYYY-MM-DD)"),
         dueDate: z.string().describe("Due date (YYYY-MM-DD)"),
         discountPercent: percentString.describe("Discount percentage"),
         taxPercent: percentString.describe("Tax percentage"),
-        notes: z.string().optional().describe("Notes for the client"),
+        notes: z.string().nullish().describe("Notes for the client"),
         items: z.array(lineItemSchema).min(1).describe("Line items"),
       }),
     )
@@ -202,7 +213,14 @@ export const invoiceRouter = router({
         const [invoice] = await tx
           .update(invoices)
           .set({
-            ...invoiceData,
+            clientName: invoiceData.clientName,
+            clientEmail: invoiceData.clientEmail ?? null,
+            clientAddress: invoiceData.clientAddress ?? null,
+            invoiceDate: invoiceData.invoiceDate,
+            dueDate: invoiceData.dueDate,
+            discountPercent: invoiceData.discountPercent,
+            taxPercent: invoiceData.taxPercent,
+            notes: invoiceData.notes ?? null,
             ...totals,
           })
           .where(
@@ -239,7 +257,10 @@ export const invoiceRouter = router({
           ),
         )
         .returning();
-      return invoice ?? null;
+      if (!invoice) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Invoice not found" });
+      }
+      return invoice;
     }),
 
   updateStatus: protectedProcedure
@@ -261,6 +282,9 @@ export const invoiceRouter = router({
           ),
         )
         .returning();
-      return invoice ?? null;
+      if (!invoice) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Invoice not found" });
+      }
+      return invoice;
     }),
 });

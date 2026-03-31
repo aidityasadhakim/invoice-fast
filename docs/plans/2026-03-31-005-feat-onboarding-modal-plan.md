@@ -1,7 +1,7 @@
 ---
 title: "feat: Add first-login onboarding modal"
 type: feat
-status: active
+status: completed
 date: 2026-03-31
 origin: docs/PRD.md
 ---
@@ -63,7 +63,7 @@ When a new user registers and logs in, they have no business profile. Without a 
 
 ## Implementation Units
 
-- [ ] **Unit 1: Ensure dialog component is available**
+- [x] **Unit 1: Ensure dialog component is available**
 
 **Goal:** Verify the dialog component from shadcn/ui is installed (may already exist from Phase 2).
 
@@ -86,7 +86,7 @@ When a new user registers and logs in, they have no business profile. Without a 
 
 ---
 
-- [ ] **Unit 2: Build onboarding modal component**
+- [x] **Unit 2: Build onboarding modal component**
 
 **Goal:** Create a modal component that prompts for business name and creates the profile.
 
@@ -127,7 +127,7 @@ When a new user registers and logs in, they have no business profile. Without a 
 
 ---
 
-- [ ] **Unit 3: Integrate onboarding modal into dashboard**
+- [x] **Unit 3: Integrate onboarding modal into dashboard**
 
 **Goal:** Wire the onboarding modal into the dashboard page so it appears for first-time users.
 

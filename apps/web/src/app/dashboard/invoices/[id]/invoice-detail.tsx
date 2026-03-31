@@ -26,27 +26,9 @@ import { notFound, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { formatCurrency } from "@/lib/format";
+import { statusVariant } from "@/lib/invoice-status";
 import { queryClient, trpc } from "@/utils/trpc";
-
-function formatCurrency(value: string) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Number.parseFloat(value));
-}
-
-function statusVariant(status: string) {
-  switch (status) {
-    case "paid":
-      return "default" as const;
-    case "sent":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 export default function InvoiceDetail({ id }: { id: string }) {
   const router = useRouter();

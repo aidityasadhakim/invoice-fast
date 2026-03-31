@@ -1,7 +1,7 @@
 ---
 title: "feat: Add PDF generation and download for invoices"
 type: feat
-status: active
+status: completed
 date: 2026-03-31
 origin: docs/PRD.md
 ---
@@ -110,7 +110,7 @@ PDF Document structure:
 
 ## Implementation Units
 
-- [ ] **Unit 1: Install @react-pdf/renderer and configure Next.js**
+- [x] **Unit 1: Install @react-pdf/renderer and configure Next.js**
 
 **Goal:** Add the PDF library dependency and configure Next.js to handle it correctly.
 
@@ -140,7 +140,7 @@ PDF Document structure:
 
 ---
 
-- [ ] **Unit 2: Create PDF invoice template component**
+- [x] **Unit 2: Create PDF invoice template component**
 
 **Goal:** Build the react-pdf Document component that renders a professional invoice PDF.
 
@@ -182,7 +182,7 @@ PDF Document structure:
 
 ---
 
-- [ ] **Unit 3: Create PDF download Route Handler**
+- [x] **Unit 3: Create PDF download Route Handler**
 
 **Goal:** Build the API route that generates and serves the PDF.
 
@@ -225,7 +225,7 @@ PDF Document structure:
 
 ---
 
-- [ ] **Unit 4: Add "Download PDF" button to invoice detail page**
+- [x] **Unit 4: Add "Download PDF" button to invoice detail page**
 
 **Goal:** Add a download button to the invoice detail page that fetches and downloads the PDF.
 

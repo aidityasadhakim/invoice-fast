@@ -7,27 +7,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import OnboardingModal from "@/components/onboarding-modal";
+import { formatCurrency } from "@/lib/format";
+import { statusVariant } from "@/lib/invoice-status";
 import { trpc } from "@/utils/trpc";
-
-function formatCurrency(value: string, locale = "id-ID", currency = "IDR") {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Number.parseFloat(value));
-}
-
-function statusVariant(status: string) {
-  switch (status) {
-    case "paid":
-      return "default" as const;
-    case "sent":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 export default function DashboardContent() {
   const { data: profile } = useSuspenseQuery(trpc.businessProfile.get.queryOptions());

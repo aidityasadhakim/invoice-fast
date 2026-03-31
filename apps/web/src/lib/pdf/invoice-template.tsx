@@ -1,5 +1,8 @@
 import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
 
+import { formatCurrency } from "@/lib/format";
+import type { InvoiceStatus } from "@/lib/invoice-status";
+
 import "./fonts";
 import { styles } from "./styles";
 
@@ -22,7 +25,7 @@ export interface InvoiceDocumentProps {
   invoiceNumber: string;
   invoiceDate: string;
   dueDate: string;
-  status: string;
+  status: InvoiceStatus;
 
   // Client
   clientName: string;
@@ -46,15 +49,6 @@ export interface InvoiceDocumentProps {
   // Formatting
   currency: string;
   locale: string;
-}
-
-function formatCurrency(value: string, locale: string, currency: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(Number.parseFloat(value));
 }
 
 export function InvoiceDocument(props: InvoiceDocumentProps) {
