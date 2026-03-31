@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "code-fast-example",
-  description: "code-fast-example",
+  title: "InvoiceFast",
+  description: "AI-Native Invoice Generator",
 };
 
 export default function RootLayout({

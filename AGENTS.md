@@ -64,7 +64,7 @@ Auth flows go through `/api/auth/[...all]` -> Better Auth in `packages/auth`.
 
 - Env file with DB credentials lives at `apps/web/.env` (not root `.env`)
 - Package imports use workspace names: `@code-fast-example/db`, `@code-fast-example/auth`, etc.
-- DB schema subpath exports: `@code-fast-example/db/schema/todo`, `@code-fast-example/db/schema/auth`
+- DB schema subpath exports: `@code-fast-example/db/schema/invoice`, `@code-fast-example/db/schema/business-profile`, `@code-fast-example/db/schema/auth`
 - Tailwind v4 with PostCSS (no `tailwind.config` file - config via CSS)
 - Zod v4 for validation — use `.describe()` on all tRPC input fields
 - Biome for linting and formatting (no ESLint/Prettier) — run `pnpm run lint:fix` before committing

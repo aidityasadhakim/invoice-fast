@@ -6,7 +6,8 @@ dotenv.config({
 
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { todo } from "./schema/todo";
+import { businessProfiles } from "./schema/business-profile";
+import { invoiceItems, invoices } from "./schema/invoice";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -16,22 +17,13 @@ const sql = neon(databaseUrl);
 const db = drizzle(sql);
 
 async function seed() {
-  console.log("Clearing existing todos...");
-  await db.delete(todo);
+  console.log("Clearing existing invoice data...");
+  await db.delete(invoiceItems);
+  await db.delete(invoices);
+  await db.delete(businessProfiles);
 
-  console.log("Inserting seed todos...");
-  const inserted = await db
-    .insert(todo)
-    .values([
-      { text: "Learn TypeScript", completed: true },
-      { text: "Build a tRPC API", completed: true },
-      { text: "Set up authentication", completed: false },
-      { text: "Deploy to production", completed: false },
-      { text: "Write documentation", completed: false },
-    ])
-    .returning();
-
-  console.log(`Seeded ${inserted.length} todos`);
+  console.log("Seed complete (no user-dependent data to insert).");
+  console.log("Business profiles and invoices are created per-user via the app.");
   process.exit(0);
 }
 
