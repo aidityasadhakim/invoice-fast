@@ -1,0 +1,24 @@
+{
+  "name": "@code-fast-example/auth",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@code-fast-example/db": "workspace:*",
+    "@code-fast-example/env": "workspace:*",
+    "better-auth": "catalog:",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@code-fast-example/config": "workspace:*",
+    "typescript": "^5"
+  }
+}

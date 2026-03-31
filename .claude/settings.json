@@ -1,0 +1,50 @@
+{
+  "enabledPlugins": {
+    "developer-kit-typescript@developer-kit": true,
+    "example-skills@anthropic-agent-skills": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for f in $CLAUDE_FILE_PATHS; do case \"$f\" in *.ts|*.tsx|*.js|*.jsx|*.json|*.css) pnpm biome check --write --unsafe \"$f\" 2>/dev/null ;; esac; done; true"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm run test)",
+      "Bash(pnpm run test:*)",
+      "Bash(pnpm vitest*)",
+      "Bash(pnpm run lint)",
+      "Bash(pnpm run lint:fix)",
+      "Bash(pnpm run format)",
+      "Bash(pnpm run build)",
+      "Bash(pnpm run check-types)",
+      "Bash(pnpm run dev)",
+      "Bash(pnpm run dev:web)",
+      "Bash(pnpm run db:push)",
+      "Bash(pnpm run db:generate)",
+      "Bash(pnpm run db:migrate)",
+      "Bash(pnpm run db:seed)",
+      "Bash(pnpm run db:reset)",
+      "Bash(pnpm run db:studio)",
+      "Bash(npx shadcn@latest add*)",
+      "Bash(pnpm install*)",
+      "Bash(pnpm add*)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git checkout*)",
+      "Bash(git switch*)",
+      "Bash(git stash*)",
+      "Bash(ls *)"
+    ]
+  }
+}

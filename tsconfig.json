@@ -1,0 +1,3 @@
+{
+  "extends": "@code-fast-example/config/tsconfig.base.json"
+}

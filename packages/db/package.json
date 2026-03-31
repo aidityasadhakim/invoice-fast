@@ -1,0 +1,33 @@
+{
+  "name": "@code-fast-example/db",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "db:push": "drizzle-kit push",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/seed.ts",
+    "db:reset": "tsx src/reset.ts && drizzle-kit push && tsx src/seed.ts"
+  },
+  "dependencies": {
+    "@code-fast-example/env": "workspace:*",
+    "@neondatabase/serverless": "^1.0.2",
+    "dotenv": "catalog:",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@code-fast-example/config": "workspace:*",
+    "drizzle-kit": "^0.31.8",
+    "tsx": "^4.21.0",
+    "typescript": "^5"
+  }
+}

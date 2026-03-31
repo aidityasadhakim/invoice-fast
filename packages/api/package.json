@@ -1,0 +1,31 @@
+{
+  "name": "@code-fast-example/api",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@code-fast-example/auth": "workspace:*",
+    "@code-fast-example/db": "workspace:*",
+    "@code-fast-example/env": "workspace:*",
+    "@trpc/client": "catalog:",
+    "@trpc/server": "catalog:",
+    "@types/pg": "^8.16.0",
+    "dotenv": "catalog:",
+    "drizzle-orm": "catalog:",
+    "next": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@code-fast-example/config": "workspace:*",
+    "typescript": "^5"
+  }
+}
