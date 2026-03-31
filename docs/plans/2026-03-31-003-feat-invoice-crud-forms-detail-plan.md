@@ -1,7 +1,7 @@
 ---
 title: "feat: Build invoice create/edit forms and detail view"
 type: feat
-status: active
+status: completed
 date: 2026-03-31
 origin: docs/PRD.md
 ---
@@ -114,7 +114,7 @@ InvoiceDetail component:
 
 ## Implementation Units
 
-- [ ] **Unit 1: Add dialog component from shadcn/ui**
+- [x] **Unit 1: Add dialog component from shadcn/ui**
 
 **Goal:** Install the dialog component needed for delete confirmation.
 
@@ -140,7 +140,7 @@ InvoiceDetail component:
 
 ---
 
-- [ ] **Unit 2: Build shared InvoiceForm component**
+- [x] **Unit 2: Build shared InvoiceForm component**
 
 **Goal:** Create a reusable form component for both creating and editing invoices, with dynamic line items and auto-calculated totals.
 
@@ -185,7 +185,7 @@ InvoiceDetail component:
 
 ---
 
-- [ ] **Unit 3: Wire up create invoice page**
+- [x] **Unit 3: Wire up create invoice page**
 
 **Goal:** Replace the create invoice stub with the InvoiceForm in create mode.
 
@@ -223,7 +223,7 @@ InvoiceDetail component:
 
 ---
 
-- [ ] **Unit 4: Build invoice detail page**
+- [x] **Unit 4: Build invoice detail page**
 
 **Goal:** Replace the detail stub with a full invoice view showing all data, status update buttons, edit link, and delete with confirmation.
 
@@ -278,7 +278,7 @@ InvoiceDetail component:
 
 ---
 
-- [ ] **Unit 5: Wire up edit invoice page**
+- [x] **Unit 5: Wire up edit invoice page**
 
 **Goal:** Replace the edit stub with the InvoiceForm in edit mode, pre-filled with existing data.
 
